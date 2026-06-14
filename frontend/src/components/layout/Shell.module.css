@@ -1,0 +1,29 @@
+.mobile {
+  height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.desktop {
+  height: 100vh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(320px, 30%) 1fr;
+  overflow: hidden;
+}
+
+.sidebar {
+  border-right: 1px solid var(--color-separator);
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.main {
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #e5ddd5;
+}

@@ -1,0 +1,67 @@
+:root {
+  /* Surfaces */
+  --color-page-bg: #efeff4;
+  --color-surface: #ffffff;
+  --color-nav-bg: #f6f6f6;
+  --color-border: #a6a6aa;
+  --color-separator: rgba(60, 60, 67, 0.29);
+
+  /* Text */
+  --color-text-primary: #000000;
+  --color-text-secondary: #8e8e93;
+  --color-text-tertiary: rgba(0, 0, 0, 0.25);
+  --color-text-date: #3c3c43;
+
+  /* Actions */
+  --color-action-blue: #007aff;
+
+  /* WhatsApp branding */
+  --color-whatsapp-green: #25d366;
+  --color-whatsapp-green-dark: #128c7e;
+  --color-whatsapp-teal: #075e54;
+  --color-bubble-sent: #dcf8c6;
+  --color-bubble-received: #ffffff;
+  --color-date-pill-bg: #dddde9;
+
+  /* Status */
+  --color-read-receipt: #34b7f1;
+
+  /* Typography */
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-size-xs: 10px;
+  --font-size-sm: 11px;
+  --font-size-md: 12px;
+  --font-size-base: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 17px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --letter-spacing-tight: -0.33px;
+  --letter-spacing-normal: -0.15px;
+  --letter-spacing-nav: -0.4px;
+
+  /* Layout */
+  --viewport-mobile-width: 375px;
+  --breakpoint-desktop: 768px;
+  --chat-row-height: 74px;
+  --avatar-size-list: 52px;
+  --avatar-size-header: 36px;
+  --nav-bar-height: 88px;
+  --input-bar-height: 80px;
+  --separator-inset-left: 79px;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+
+  /* Shadows & radii */
+  --shadow-nav: 0 0.33px 0 0 #a6a6aa;
+  --shadow-input: 0 -0.33px 0 0 #a6a6aa;
+  --radius-bubble: 8px;
+  --radius-input: 16px;
+  --radius-date-pill: 8px;
+  --radius-avatar: 50%;
+}
