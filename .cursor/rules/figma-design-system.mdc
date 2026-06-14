@@ -1,0 +1,435 @@
+---
+description: Figma MCP design-to-code rules for the mini WhatsApp clone. Use when implementing UI from the approved Figma file or adapting get_design_context output.
+alwaysApply: false
+---
+
+# Figma Design System Rules — Mini WhatsApp Clone
+
+**Figma source**: [WhatsApp UI Screens (Community)](https://www.figma.com/design/uXMllTR5rWxquc1mBqwksZ/WhatsApp-UI-Screens--Community-?node-id=0-8102)
+**Spec**: `specs/001-whatsapp-clone/spec.md`
+
+---
+
+## Codebase Status (Current)
+
+This repository is **greenfield** — no application UI code exists yet. Only Spec Kit artifacts (`specs/`, `.specify/`, `.cursor/`) are present. When implementation begins (`/speckit-plan` → `/speckit-implement`), create the design system **before** copying Figma MCP output verbatim.
+
+| Area | Current State | Action on Implement |
+|------|---------------|---------------------|
+| Design tokens | Not defined | Create `src/styles/tokens.css` (or equivalent) from Figma values below |
+| Component library | Not defined | Create `src/components/` with primitives first |
+| Framework | Not chosen | Decide in `plan.md`; default recommendation: React + Vite |
+| Styling | Not chosen | CSS custom properties + CSS Modules (no Tailwind unless plan specifies) |
+| Assets | Not defined | Download from Figma MCP; persist under `public/assets/` |
+| Icons | Not defined | Prefer inline SVG components over expiring MCP URLs |
+
+---
+
+## Figma Scope vs Spec Scope
+
+Only two frames require **pixel-level Figma fidelity on mobile-width viewports**:
+
+| Figma Frame | Node ID | Implement? | Notes |
+|-------------|---------|------------|-------|
+| **WhatsApp Chats** | `0:8855` | ✅ Yes | Conversation list; adapt header for search bar |
+| **WhatsApp Chat** | `0:8257` | ✅ Yes | One-to-one thread; text-only for v1 |
+| WhatsApp Authorization | `0:11030` | ❌ No | Use WhatsApp-*branded* auth, not this layout |
+| WhatsApp Add Modal | `0:9072` | ❌ No | Search is in Chats header |
+| Status / Calls / Settings tabs | various | ❌ No | Omit bottom tab bar entirely |
+| iPhone Status Bar / Home Indicator | in frames | ❌ No | Web app — strip native chrome |
+
+### Spec-Driven UI Adaptations
+
+When translating Figma MCP output, **always apply these deltas**:
+
+1. **Remove** bottom tab bar (`Tab Bar`, node `0:9004` in Chats frame).
+2. **Remove** `Broadcast Lists` / `New Group` action row (node `0:8991`) — out of scope.
+3. **Remove** iPhone status bar (`0:9048`) and home indicator (`0:9069`).
+4. **Replace** nav `Edit` + compose icon area with an **always-visible search bar** (dual: filter chats + find users).
+5. **Chat thread**: implement **text messages only**; ignore file/photo/voice bubbles in Figma for v1.
+6. **Auth screens**: green WhatsApp branding; do not use Authorization frame layout.
+7. **Desktop (≥768px)**: split-pane — conversation list left, active thread right; Figma pixel-match not required.
+
+---
+
+## Design Tokens (Extracted from Figma)
+
+Figma has no published variables (`get_variable_defs` returned empty). Define tokens manually from frame inspection.
+
+### Colors
+
+```css
+:root {
+  /* Surfaces */
+  --color-page-bg: #efeff4;        /* Figma canvas / grouped list bg */
+  --color-surface: #ffffff;        /* Chat rows, received bubbles */
+  --color-nav-bg: #f6f6f6;         /* Navigation & input bars */
+  --color-border: #a6a6aa;         /* Nav/input dividers */
+  --color-separator: rgba(60, 60, 67, 0.29);
+
+  /* Text */
+  --color-text-primary: #000000;
+  --color-text-secondary: #8e8e93;
+  --color-text-tertiary: rgba(0, 0, 0, 0.25);  /* Timestamps in bubbles */
+  --color-text-date: #3c3c43;
+
+  /* Actions — iOS-style in Figma kit */
+  --color-action-blue: #007aff;    /* Links, active tab (omit tabs in app) */
+
+  /* WhatsApp-specific (Chat thread + auth branding) */
+  --color-whatsapp-green: #25d366; /* Auth accent; sent-bubble ~#dcf8c6 */
+  --color-bubble-sent: #dcf8c6;
+  --color-bubble-received: #ffffff;
+  --color-date-pill-bg: #dddde9;
+
+  /* Status */
+  --color-read-receipt: #34b7f1;   /* Blue checkmarks */
+}
+```
+
+### Typography
+
+Figma uses **SF Pro Text**. On web, use system stack:
+
+```css
+:root {
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  --font-size-xs: 10px;   /* Tab labels — not used in v1 */
+  --font-size-sm: 11px;   /* Bubble timestamps */
+  --font-size-md: 12px;   /* Date pill, subtext */
+  --font-size-base: 14px; /* Message preview */
+  --font-size-lg: 16px;   /* Names, message body */
+  --font-size-xl: 17px;   /* Nav title, actions */
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --letter-spacing-tight: -0.33px;
+  --letter-spacing-normal: -0.15px;
+  --letter-spacing-nav: -0.4px;
+}
+```
+
+### Spacing & Layout
+
+```css
+:root {
+  --viewport-mobile-width: 375px;
+  --viewport-mobile-height: 812px;
+  --breakpoint-desktop: 768px;
+
+  --chat-row-height: 74px;
+  --avatar-size-list: 52px;
+  --avatar-size-header: 36px;
+  --nav-bar-height: 88px;
+  --input-bar-height: 80px;
+  --separator-inset-left: 79px;   /* Dividers start after avatar */
+  --separator-width: 296px;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+}
+```
+
+### Shadows & Radii
+
+```css
+:root {
+  --shadow-nav: 0 0.33px 0 0 #a6a6aa;
+  --shadow-input: 0 -0.33px 0 0 #a6a6aa;
+  --radius-bubble: 8px;
+  --radius-input: 16px;
+  --radius-date-pill: 8px;
+  --radius-avatar: 50%;
+}
+```
+
+---
+
+## Component Library (Recommended Structure)
+
+Create components in this order when implementing:
+
+```
+src/
+├── components/
+│   ├── ui/                    # Primitives
+│   │   ├── Avatar.tsx
+│   │   ├── SearchBar.tsx      # Header search — NOT in Figma; spec-required
+│   │   ├── Divider.tsx
+│   │   └── IconButton.tsx
+│   ├── chat/
+│   │   ├── ChatList.tsx       # Maps to Figma 0:8855
+│   │   ├── ChatListItem.tsx   # Figma "Chat" row (74px)
+│   │   ├── ChatThread.tsx     # Maps to Figma 0:8257
+│   │   ├── MessageBubble.tsx  # Sent (green) / received (white)
+│   │   ├── MessageInput.tsx   # Bottom compose bar
+│   │   ├── DateSeparator.tsx  # "Fri, Jul 26" pill
+│   │   └── ReadReceipt.tsx    # Blue double-check
+│   ├── auth/
+│   │   ├── SignInForm.tsx     # WhatsApp-branded; no Figma frame
+│   │   └── SignUpForm.tsx
+│   └── layout/
+│       ├── MobileShell.tsx    # ≤767px: single-column Figma layout
+│       └── DesktopShell.tsx   # ≥768px: split-pane
+├── styles/
+│   ├── tokens.css
+│   └── globals.css
+└── assets/
+    ├── icons/                 # SVG components (preferred)
+    └── images/                # Chat wallpaper, avatars
+```
+
+### Component ↔ Figma Node Mapping
+
+| Component | Figma Layer Name | Node ID |
+|-----------|------------------|---------|
+| `ChatList` | WhatsApp Chats | `0:8855` |
+| `ChatListItem` | Chat | `0:8873` (template row) |
+| `ChatList` header | Navigation Bar | `0:8995` → adapt for SearchBar |
+| `ChatThread` | WhatsApp Chat | `0:8257` |
+| `ChatThread` header | Contact Actions | `0:8435` |
+| `MessageBubble` (sent) | Message (right-aligned) | `0:8269` |
+| `MessageBubble` (received) | Message (left-aligned) | `0:8296` |
+| `MessageInput` | Send Message | `0:8452` |
+| `DateSeparator` | Date | `0:8423` |
+
+---
+
+## Frameworks & Libraries
+
+**Not yet installed.** Recommended stack aligned with spec (web, responsive, workshop):
+
+| Layer | Recommendation | Rationale |
+|-------|----------------|-----------|
+| Framework | React 18+ with Vite | Fast dev, component model fits chat UI |
+| Styling | CSS Modules + `tokens.css` | No Tailwind dependency; maps cleanly from Figma hex values |
+| State | React Context or Zustand | Conversation list + active thread |
+| Real-time | WebSocket (plan phase) | FR-010 live message delivery |
+| Routing | React Router | Auth → Chats → Thread |
+
+**Do NOT** install Tailwind solely because Figma MCP returns Tailwind classes. Convert classes to CSS Modules using tokens above.
+
+---
+
+## Asset Management
+
+### Figma MCP Asset Workflow
+
+1. Call `get_design_context` with `fileKey: uXMllTR5rWxquc1mBqwksZ` and target `nodeId`.
+2. MCP returns temporary URLs (`https://www.figma.com/api/mcp/asset/...`) — **expire in 7 days**.
+3. Use `download_assets` MCP tool (or manual fetch) to persist assets immediately.
+4. Store under `public/assets/figma/` with descriptive names:
+
+```
+public/assets/figma/
+├── icons/
+│   ├── read-receipt.svg
+│   ├── back.svg
+│   ├── camera.svg
+│   └── microphone.svg
+├── chat/
+│   └── wallpaper.png          # From imgRectangle in Chat frame
+└── avatars/
+    └── placeholder.png
+```
+
+### Asset Rules
+
+- **Icons**: Convert MCP raster icons to inline SVG React components where possible.
+- **Avatars**: Use placeholder circles initially; wire to user `displayName` initials.
+- **Chat wallpaper**: Single background image from Chat frame (`0:8258`); tile or cover per CSS.
+- **Never** reference expiring MCP URLs in committed code.
+
+---
+
+## Icon System
+
+| Icon | Figma Layer | Usage | Preferred Implementation |
+|------|-------------|-------|--------------------------|
+| Read receipt | `Read` | Sent message status | SVG, color `#34b7f1` |
+| Back chevron | `Back` | Thread navigation | SVG |
+| Compose/edit | `Edit Icon` | ~~New chat~~ → use search instead | N/A in v1 |
+| Camera | `Camera` | Input bar (decorative v1) | SVG, non-functional |
+| Microphone | `Record Audio` | Input bar (decorative v1) | SVG, non-functional |
+| Arrow right | `Arrow Right` | List row chevron | SVG or CSS |
+
+**Naming convention**: `Icon{Name}.tsx` in `src/components/ui/icons/`.
+
+**Import pattern** (target):
+
+```tsx
+import { IconReadReceipt } from "@/components/ui/icons/IconReadReceipt";
+
+<IconReadReceipt className={styles.readReceipt} aria-hidden />
+```
+
+---
+
+## Styling Approach
+
+### Methodology
+
+- **CSS Modules** per component (`ChatListItem.module.css`)
+- **Global tokens** in `src/styles/tokens.css` imported once
+- **No** absolute positioning from Figma MCP — refactor to flexbox/grid
+
+### Global Styles
+
+```css
+/* src/styles/globals.css */
+@import "./tokens.css";
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  background: var(--color-page-bg);
+  -webkit-font-smoothing: antialiased;
+}
+```
+
+### Responsive Implementation
+
+```css
+/* Mobile: match Figma 375px layout */
+@media (max-width: 767px) {
+  .shell { max-width: var(--viewport-mobile-width); margin: 0 auto; }
+}
+
+/* Desktop: split-pane per spec FR-019 */
+@media (min-width: 768px) {
+  .desktopLayout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    height: 100vh;
+  }
+}
+```
+
+### Figma MCP → Project CSS Conversion
+
+| Figma MCP (Tailwind) | Project Token |
+|----------------------|---------------|
+| `bg-[#efeff4]` | `background: var(--color-page-bg)` |
+| `text-[#8e8e93]` | `color: var(--color-text-secondary)` |
+| `text-[#007aff]` | `color: var(--color-action-blue)` |
+| `bg-[#f6f6f6]` | `background: var(--color-nav-bg)` |
+| `font-['SF_Pro_Text:Semibold']` | `font-weight: var(--font-weight-semibold)` |
+| `h-[74px]` | `height: var(--chat-row-height)` |
+| `absolute` positioning | Flexbox with `gap` / `padding` |
+
+---
+
+## Project Structure (Target)
+
+```
+whatsapp/
+├── specs/001-whatsapp-clone/   # Requirements (source of truth for scope)
+├── src/                        # Created during implement phase
+│   ├── components/
+│   ├── pages/
+│   ├── hooks/
+│   ├── services/
+│   └── styles/
+├── public/assets/
+└── .cursor/rules/
+    └── figma-design-system.mdc  # This file
+```
+
+**Feature organization**: Group by domain (`chat/`, `auth/`), not by Figma screen name.
+
+---
+
+## Figma MCP Integration Workflow
+
+### Step 1 — Fetch Design Context
+
+```
+get_design_context(
+  fileKey: "uXMllTR5rWxquc1mBqwksZ",
+  nodeId: "0:8855"   // or "0:8257" for chat thread
+)
+```
+
+### Step 2 — Adapt (Never Paste Raw)
+
+1. Strip `absolute` layout; rebuild with flex/grid.
+2. Remove out-of-scope nodes (tabs, status bar, broadcast/group actions).
+3. Insert `SearchBar` in Chats header per spec.
+4. Replace Tailwind with CSS Modules + tokens.
+5. Replace `<img src={mcpUrl}>` with local SVG or downloaded assets.
+6. Add `data-node-id` only during development/debug if useful.
+
+### Step 3 — Validate Against Spec
+
+- Mobile: SC-007 — 90% visual elements match Figma Chats + Chat frames.
+- Desktop: SC-008 — list + thread visible simultaneously.
+- Functional: search bar dual behavior, text-only messages, read receipts.
+
+### Step 4 — Screenshot Compare
+
+```
+get_screenshot(fileKey: "uXMllTR5rWxquc1mBqwksZ", nodeId: "0:8855")
+```
+
+Compare implementation screenshot side-by-side during review.
+
+---
+
+## Key Visual Patterns
+
+### Chat List Row (`ChatListItem`)
+
+```
+┌──────────────────────────────────────────────┐
+│ [Avatar 52px]  Name (16px semibold)   Date  │
+│                ✓✓ Preview (14px gray)    >  │
+└──────────────────────────────────────────────┘
+Height: 74px | Separator inset-left: 79px
+```
+
+### Message Bubble
+
+- **Sent**: right-aligned, `--color-bubble-sent`, tail bottom-right, timestamp + read receipt bottom-right.
+- **Received**: left-aligned, `--color-bubble-received`, tail bottom-left, timestamp bottom-right inside bubble.
+
+### Navigation Header (Chats)
+
+Per spec, replace Figma's `Edit | Chats | Compose` with:
+
+```
+┌──────────────────────────────────────────────┐
+│  Chats (title)                               │
+│  [ 🔍 Search conversations & users...     ]  │
+└──────────────────────────────────────────────┘
+```
+
+---
+
+## Anti-Patterns (Avoid)
+
+- Copying Figma MCP React+Tailwind output directly into the repo
+- Committing `figma.com/api/mcp/asset/*` URLs
+- Implementing bottom tab bar, Status, Calls, or Settings from Figma
+- Using Figma Authorization screen for sign-in layout
+- Absolute positioning for entire screens
+- Adding Tailwind as a dependency without plan approval
+
+---
+
+## Checklist Before Marking UI Done
+
+- [ ] Tokens defined in `tokens.css` matching Figma hex values
+- [ ] Chats list matches `0:8855` on mobile (minus omitted elements)
+- [ ] Chat thread matches `0:8257` on mobile (text messages only)
+- [ ] Search bar in header with dual filter + find behavior
+- [ ] Auth screens use green WhatsApp branding (not Authorization frame)
+- [ ] Desktop split-pane works without full-screen transitions
+- [ ] All assets persisted locally (no expiring MCP URLs)
+- [ ] No bottom tab bar or out-of-scope Figma screens

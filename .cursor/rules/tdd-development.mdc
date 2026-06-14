@@ -1,0 +1,102 @@
+---
+description: Test-Driven Development rules for the WhatsApp clone. Integration tests MUST be written before feature implementation and MUST pass after.
+alwaysApply: true
+---
+
+# TDD Development Rules
+
+## Core Principle
+
+**Write integration tests before implementing a feature. Implementation is complete only when those tests pass.**
+
+This applies to both `backend/` and `frontend/` services.
+
+## Workflow (Red → Green → Refactor)
+
+For every feature or user story task:
+
+1. **Read the contract** — `specs/001-whatsapp-clone/contracts/rest-api.yaml` or `websocket.md`
+2. **Write failing integration test(s)** that assert the contract behavior and spec acceptance criteria
+3. **Run tests** — confirm **RED** (test fails for the right reason)
+4. **Implement minimum code** to satisfy the test
+5. **Run tests** — confirm **GREEN** (all related tests pass)
+6. **Refactor** if needed — tests must stay green
+7. **Do not** mark a task done with failing integration tests
+
+## Test Locations
+
+| Service | Integration tests | Runner |
+|---------|-------------------|--------|
+| Backend | `backend/tests/integration/` | Vitest + Supertest |
+| Frontend | `frontend/tests/integration/` | Vitest + Testing Library (+ MSW) |
+
+Unit tests may supplement integration tests but **do not replace** them for feature completion.
+
+## Backend Integration Test Requirements
+
+- Use Supertest against the Express `app` export (no server listen in tests)
+- Use `mongodb-memory-server` for database isolation
+- Mock or spin Redis (ioredis-mock or test container) for session/WS tests
+- WebSocket tests use `ws` client — see `contracts/websocket.md` scenarios WS-INT-01 through WS-INT-06
+- Test file naming: `{feature}.integration.test.ts` (e.g., `auth.integration.test.ts`)
+
+### Example structure (write BEFORE implementation)
+
+```typescript
+// backend/tests/integration/auth.integration.test.ts
+describe('POST /api/v1/auth/register', () => {
+  it('creates user and returns 201', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ identifier: 'alice', displayName: 'Alice', password: 'password123' });
+    expect(res.status).toBe(201);
+    expect(res.body.user.identifier).toBe('alice');
+  });
+});
+```
+
+## Frontend Integration Test Requirements
+
+- Use React Testing Library for user-visible behavior
+- Use MSW to mock REST; WS tests may use mock socket or test against local backend
+- Test file naming: `{feature}.integration.test.tsx`
+- Assert Figma-critical UI elements exist for Chats/Chat components (search bar, message bubbles, read receipts)
+
+### Example structure (write BEFORE implementation)
+
+```typescript
+// frontend/tests/integration/chat-list.integration.test.tsx
+describe('ChatList', () => {
+  it('renders header search bar', () => {
+    render(<ChatList />);
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  });
+});
+```
+
+## Feature → Test Mapping
+
+| User Story | Backend integration tests | Frontend integration tests |
+|------------|---------------------------|----------------------------|
+| P1 Auth | `auth.integration.test.ts` | `auth.integration.test.tsx` |
+| P1 Messaging | `messages.integration.test.ts`, `websocket.integration.test.ts` | `chat-thread.integration.test.tsx` |
+| P2 Conversation list | `conversations.integration.test.ts` | `chat-list.integration.test.tsx` |
+| P2 Search / new chat | `search.integration.test.ts` | `search.integration.test.tsx` |
+| P3 Delivery/read | `websocket.integration.test.ts` | `read-receipt.integration.test.tsx` |
+
+## Commands
+
+```bash
+cd backend && npm run test:integration
+cd frontend && npm run test:integration
+```
+
+## Agent Instructions
+
+When implementing any feature:
+
+- **NEVER** skip writing integration tests because "we'll add them later"
+- **NEVER** commit feature code with failing integration tests for that feature
+- If a test is flaky, fix the test or implementation — do not delete the test
+- Prefer one integration test per acceptance scenario from `spec.md`
+- Reference plan: `specs/001-whatsapp-clone/plan.md`

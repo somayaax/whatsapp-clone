@@ -1,0 +1,341 @@
+openapi: 3.1.0
+info:
+  title: WhatsApp Clone API
+  version: 1.0.0
+  description: REST API for auth, conversations, messages, and user search. Real-time events via WebSocket (see websocket.md).
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development
+
+tags:
+  - name: Auth
+  - name: Users
+  - name: Conversations
+  - name: Messages
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: accessToken
+
+  schemas:
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+    UserPublic:
+      type: object
+      required: [id, identifier, displayName]
+      properties:
+        id:
+          type: string
+        identifier:
+          type: string
+        displayName:
+          type: string
+        online:
+          type: boolean
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserPublic'
+
+    RegisterRequest:
+      type: object
+      required: [identifier, displayName, password]
+      properties:
+        identifier:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[a-zA-Z0-9_]+$'
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        password:
+          type: string
+          minLength: 8
+
+    LoginRequest:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier:
+          type: string
+        password:
+          type: string
+
+    ConversationListItem:
+      type: object
+      required: [id, participant, lastMessageAt]
+      properties:
+        id:
+          type: string
+        participant:
+          $ref: '#/components/schemas/UserPublic'
+        lastMessagePreview:
+          type: string
+          nullable: true
+        lastMessageAt:
+          type: string
+          format: date-time
+
+    Message:
+      type: object
+      required: [id, conversationId, senderId, content, status, createdAt]
+      properties:
+        id:
+          type: string
+        conversationId:
+          type: string
+        senderId:
+          type: string
+        content:
+          type: string
+          maxLength: 4000
+        status:
+          type: string
+          enum: [sent, delivered, read]
+        createdAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+
+    SearchResponse:
+      type: object
+      required: [conversations, users]
+      properties:
+        conversations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationListItem'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserPublic'
+
+    CreateConversationRequest:
+      type: object
+      required: [participantId]
+      properties:
+        participantId:
+          type: string
+          description: Target user ID; must not be self
+
+    SendMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User created and signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          description: Identifier already taken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      security: [{ cookieAuth: [] }]
+      summary: Sign out and invalidate session
+      responses:
+        '204':
+          description: Signed out
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      security: [{ cookieAuth: [] }]
+      summary: Current user profile
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPublic'
+        '401':
+          description: Not authenticated
+
+  /users/search:
+    get:
+      tags: [Users]
+      security: [{ cookieAuth: [] }]
+      summary: Dual search — filter conversations and find new users
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+
+  /conversations:
+    get:
+      tags: [Conversations]
+      security: [{ cookieAuth: [] }]
+      summary: List conversations for current user
+      responses:
+        '200':
+          description: Ordered by lastMessageAt desc
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationListItem'
+
+    post:
+      tags: [Conversations]
+      security: [{ cookieAuth: [] }]
+      summary: Create or return existing one-to-one conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversationRequest'
+      responses:
+        '200':
+          description: Existing conversation returned
+        '201':
+          description: New conversation created
+        '400':
+          description: Cannot chat with self
+
+  /conversations/{conversationId}/messages:
+    get:
+      tags: [Messages]
+      security: [{ cookieAuth: [] }]
+      summary: Message history (chronological)
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '403':
+          description: Not a participant
+
+    post:
+      tags: [Messages]
+      security: [{ cookieAuth: [] }]
+      summary: Send message (also triggers WS delivery)
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '201':
+          description: Message created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          description: Invalid content
+        '403':
+          description: Not a participant
+
+  /conversations/{conversationId}/read:
+    post:
+      tags: [Messages]
+      security: [{ cookieAuth: [] }]
+      summary: Mark messages as read up to now
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Read receipt recorded and WS event emitted
